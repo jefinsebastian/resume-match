@@ -1016,6 +1016,11 @@ function render(R, meta){
             <input type="url" id="li" placeholder="https://www.linkedin.com/in/your-name" autocomplete="url">
             <label class="check"><input type="checkbox" id="li-on" checked> Add it to my resume as a clickable link</label>
           </div>
+          <div class="field" style="margin-bottom:12px">
+            <label for="web">Personal website or portfolio <span class="hint">(optional)</span></label>
+            <input type="url" id="web" inputmode="url" placeholder="https://yourname.com" autocomplete="url">
+            <span class="hint">Added to your contact line as a clickable link. Leave empty to skip.</span>
+          </div>
           <div class="tailor-actions">
             <button class="btn solid" id="build">${TAILORED?"Rebuild with my answers":"Build tailored resume"}</button>
             <button class="btn" id="dl-docx" ${TAILORED?"":"disabled"}>⬇ .docx</button>
@@ -1053,7 +1058,7 @@ function render(R, meta){
   $("#build").addEventListener("click", buildTailored);
   $("#dl-docx").addEventListener("click", e=>download("docx", e.currentTarget));
   $("#dl-pdf").addEventListener("click", e=>download("pdf", e.currentTarget));
-  renderConfirm(); wireConfirm(); initLinkedIn();
+  renderConfirm(); wireConfirm(); initLinkedIn(); initWebsite();
   if (TAILORED) showTailored();
   showView("results");
   showTab(activeTab);
@@ -1261,6 +1266,33 @@ function initLinkedIn(){
   const upd = () => { store(false,"rms.li",inp.value.trim()); store(false,"rms.lion",on.checked?"1":"0"); inp.style.borderColor = inp.value.trim() && !liNormalize(inp.value) ? "var(--bad)" : ""; if (TAILORED) showTailored(); };
   inp.addEventListener("change", upd); inp.addEventListener("input", ()=>{ inp.style.borderColor=""; }); on.addEventListener("change", upd);
 }
+/* Personal website / portfolio */
+const URLISH = /^(?:https?:\/\/)?(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)+(?::\d+)?(?:\/[^\s|,;]*)?$/i;
+function webNormalize(v){
+  let s = String(v||"").trim(); if (!s || LI_RE.test(s) || /@/.test(s) || !URLISH.test(s)) return null;
+  const href = /^https?:\/\//i.test(s) ? s : "https://" + s;
+  try { const u = new URL(href); if (!u.hostname.includes(".")) return null;
+    const text = (u.hostname.replace(/^www\./i,"") + u.pathname + u.search).replace(/\/+$/,"");
+    return { href: u.href.replace(/\/+$/,""), text, host: u.hostname.replace(/^www\./i,"").toLowerCase() };
+  } catch(e){ return null; }
+}
+function webFromResume(text){
+  const head = String(text||"").split("\n").slice(0,8).join(" ");
+  const re = /(?:https?:\/\/)?(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)+(?:\/[^\s|,;]*)?/gi; let m;
+  while ((m = re.exec(head))) { const s = m[0]; const before = head[m.index-1] || "";
+    const after = head[m.index + s.length] || "";
+    if (before === "@" || after === "@" || /[\w.]@/.test(head.slice(m.index, m.index + s.length + 1)) || /linkedin\.com|gmail\.|yahoo\.|outlook\.|hotmail\./i.test(s) || /^\d/.test(s)) continue;
+    const n = webNormalize(s); if (n && /\.[a-z]{2,}(\/|$)/i.test(n.text)) return n.href; }
+  return "";
+}
+function initWebsite(){
+  const inp = $("#web"); if (!inp) return;
+  let saved = store(true,"rms.web");
+  if (saved == null) saved = webFromResume(CTX.resume) || (TAILORED ? (TAILORED.contact||[]).map(webNormalize).filter(Boolean).map(x=>x.href)[0] || "" : "");
+  inp.value = saved || "";
+  const upd = () => { const v = inp.value.trim(); store(false,"rms.web",v); inp.style.borderColor = v && !webNormalize(v) ? "var(--bad)" : ""; if (TAILORED) showTailored(); if (v && webNormalize(v)) toast("Website added to your resume"); };
+  inp.addEventListener("change", upd); inp.addEventListener("input", ()=>{ inp.style.borderColor=""; });
+}
 /* Contact items: [{text, href?}]. Email becomes a mailto link; LinkedIn uses the URL from the field when switched on. */
 function contactItems(T){
   const s = liSettings(), li = s.on ? liNormalize(s.url) : null;
@@ -1273,6 +1305,14 @@ function contactItems(T){
   });
   if (li && !liPlaced) out.push(li);
   if (!s.on) out.forEach(x=>{ if (x.href && x.href.includes("linkedin.com")) delete x.href; });
+  // other web addresses already in the contact line become clickable too
+  out.forEach(x=>{ if (!x.href) { const w = webNormalize(x.text); if (w) { x.href = w.href; x.host = w.host; } } });
+  const webVal = $("#web") ? $("#web").value.trim() : (store(true,"rms.web")||"");
+  const web = webNormalize(webVal);
+  if (web) {
+    const i = out.findIndex(x=>x.host === web.host || (x.href && webNormalize(x.href) && webNormalize(x.href).host === web.host));
+    if (i >= 0) out[i] = {text: web.text, href: web.href, host: web.host}; else out.push({text: web.text, href: web.href, host: web.host});
+  }
   return out;
 }
 function showTailored(){
