@@ -1194,6 +1194,7 @@ ${CTX.answers.extra && CTX.answers.extra.trim() ? `  * Also: ${CTX.answers.extra
 - Put the job title "${(ai.job&&ai.job.title)||""}" in the headline if the candidate's experience honestly supports it.
 - Never keyword-stuff: each keyword in natural sentences, not lists of buzzwords inside bullets.
 - Voice: plain, confident, human. Vary how bullets open. Each bullet: what you did, how, and the result. No clichés ("results-driven", "dynamic", "passionate", "responsible for", "spearheaded synergies"), no first person, no em dashes.
+- Skills: 4-6 groups with short names, at most 8 items each. Remove duplicates and near-duplicates (for example keep one of "Meta Ads Manager" and "Meta & Google Ads", or of "Email marketing" and "Email & Content Marketing"). Use the standard name of each tool (Google Analytics 4 or GA4, not both). Put the job description's most important skills first in each group.
 - Length: fits on 1-2 pages. 3-6 bullets for recent roles, 1-3 for older ones.
 - Region conventions for ${CTX.region}: follow them (for example no photo, date of birth or marital status for UK, Canada, US and Europe).
 - Headline: the target role framed honestly from the candidate's real experience.
@@ -1488,10 +1489,17 @@ async function buildPdf(T){
   }
   if (T.summary){ head("Professional Summary"); block(T.summary, 10); }
   if ((T.skills||[]).length){ head("Core Skills");
+    // "Group:" in bold, then the items flowing like a normal paragraph: wrapped lines return to the left margin
     T.skills.forEach(s=>{ set("bold",10); const g = ps(s.group)+": "; const gw = doc.getTextWidth(g);
-      set("normal",10); const ls = doc.splitTextToSize(ps((s.items||[]).join(", ")), TW-gw);
-      ls.forEach((l,i)=>{ need(10*LH); if (i===0){ set("bold",10); doc.text(g, M, base(10)); set("normal",10); } doc.text(l, M+gw, base(10)); y += 10*LH; });
-      y += 1.5; }); }
+      set("normal",10);
+      const words = ps((s.items||[]).join(", ")).split(/\s+/).filter(Boolean);
+      let first = "", i = 0;
+      while (i < words.length) { const t = first ? first + " " + words[i] : words[i]; if (doc.getTextWidth(t) <= TW - gw) { first = t; i++; } else break; }
+      if (!first && words.length) { first = ""; }                       // label alone on the line if the first word can't fit
+      const rest = words.slice(i).join(" "), ls = rest ? doc.splitTextToSize(rest, TW) : [];
+      need(10*LH); set("bold",10); doc.text(g, M, base(10)); set("normal",10); if (first) doc.text(first, M+gw, base(10)); y += 10*LH;
+      ls.forEach(l=>{ need(10*LH); doc.text(l, M, base(10)); y += 10*LH; });
+      y += 2; }); }
   if ((T.experience||[]).length){ head("Professional Experience");
     T.experience.forEach((x,i)=>{ entry(x.title, dateRange(x), [x.company,x.location].filter(Boolean).join("  |  "), i===0); (x.bullets||[]).forEach(bullet); }); }
   if ((T.education||[]).length){ head("Education");
