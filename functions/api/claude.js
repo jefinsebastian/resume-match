@@ -21,14 +21,14 @@ export async function onRequestPost({ request, env, ctx }) {
     return json({ error: "bad_request", message: "The resume or job description is empty or too long." }, 400);
   }
   meta = meta && typeof meta === "object" ? meta : {};
-  const model = (kind === "tailor" ? env.TAILOR_MODEL : kind === "score" ? env.SCORE_MODEL : null) || env.ANTHROPIC_MODEL || "claude-sonnet-5-5";
-  const type = kind === "tailor" ? "tailor" : kind === "score" ? "score" : "ai";
+  const model = ((kind === "tailor" || kind === "cover") ? env.TAILOR_MODEL : kind === "score" ? env.SCORE_MODEL : null) || env.ANTHROPIC_MODEL || "claude-sonnet-5-5";
+  const type = kind === "tailor" ? "tailor" : kind === "score" ? "score" : kind === "cover" ? "cover" : "ai";
   const upstream = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
     body: JSON.stringify({
       model,
-      max_tokens: kind === "tailor" ? 5000 : 6000,   // caps the spend per call; both outputs are well under this
+      max_tokens: kind === "tailor" ? 5000 : kind === "cover" ? 3000 : 6000,   // caps the spend per call; both outputs are well under this
       messages: [{ role: "user", content: prompt }],
     }),
   });

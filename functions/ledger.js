@@ -78,7 +78,7 @@ export class Ledger extends DurableObject {
     const apps = rows(`SELECT a.*, COALESCE(e.usd,0) usd, COALESCE(e.n,0) n,
         COALESCE(e.scores,0) scores, COALESCE(e.builds,0) builds, COALESCE(e.downloads,0) downloads
       FROM apps a LEFT JOIN (SELECT jobkey, SUM(cost_usd) usd, COUNT(*) n,
-        SUM(type IN ('score','score_saved')) scores, SUM(type='tailor') builds, SUM(type LIKE 'download%') downloads
+        SUM(type IN ('score','score_saved')) scores, SUM(type IN ('tailor','cover')) builds, SUM(type LIKE 'download%') downloads
         FROM events WHERE jobkey IS NOT NULL GROUP BY jobkey) e ON e.jobkey=a.jobkey ORDER BY a.last_ts DESC`);
     const events = rows(`SELECT * FROM events ORDER BY id DESC LIMIT 400`);
     return { totals, month, byType, daily, apps, events };
