@@ -809,7 +809,7 @@ Rules:
 - Be strict and evidence-based. Credit only what the resume actually shows.
 - Rewrites may ONLY rephrase facts already in the resume. Never invent employers, tools, numbers or results. Where a number would help but isn't given, write a placeholder like [X%] or [₹ budget].
 - Write rewrites in a natural, human voice: plain words, varied sentence openings, no buzzwords (no "results-driven", "spearheaded synergies", "dynamic"), no em dashes.
-- Keywords: pick the 15-30 terms an ATS and a recruiter would search for in this JD (hard skills, tools/platforms, channels, methods, domain terms, certifications, the job title). Use the JD's wording for "term". "variants" lists abbreviations, spellings and close synonyms an ATS might also accept (for example "PPC" for "pay-per-click", "GA4" for "Google Analytics 4"). "likely_have" says whether the resume shows this capability even if it uses different words: "yes", "no" or "unclear".
+- Keywords: pick the 15-25 terms an ATS and a recruiter would search for in this JD (hard skills, tools/platforms, channels, methods, domain terms, certifications, the job title). Use the JD's wording for "term". "variants" lists abbreviations, spellings and close synonyms an ATS might also accept (for example "PPC" for "pay-per-click", "GA4" for "Google Analytics 4"). "likely_have" says whether the resume shows this capability even if it uses different words: "yes", "no" or "unclear".
 - Alignment scores are 0-100. A score of 70+ means the resume clearly meets that part of the job.
 - Job location/region: ${region}. Give region-specific resume conventions in region_tips.
 
@@ -839,7 +839,7 @@ JSON shape:
  "region_tips": ["2-4 tips for resumes in ${region}"],
  "questions": [{"q": "3-5 short questions asking the candidate for specific facts (numbers, scope, tools, results) that are missing from the resume but would raise their fit for THIS job", "why": "one short line on why it matters for this job"}]
 }
-Give 4-6 bullet rewrites, choosing the bullets that matter most for this job.
+Give 4 or 5 bullet rewrites, choosing the bullets that matter most for this job. Keep every note, fix and tip to one short sentence.
 ${fixedKw ? `This job was scored before. For "keywords", use EXACTLY this list (same terms, variants, importance and category, same order) and only re-assess "likely_have" against this resume:
 ${JSON.stringify(fixedKw.map(k=>({term:k.term,variants:k.variants,importance:k.importance,category:k.category})))}` : ""}
 
